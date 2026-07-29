@@ -73,3 +73,24 @@ Open `https://YOUR-SITE/admin.html` and sign in with the configured Supabase adm
 - device category (mobile/desktop)
 
 Important: this identifies use of the private link and a browser ID. It does not verify a person's identity if the link is forwarded.
+
+## V10 visitor journey tracking
+
+V10 keeps all birthday content for **Nijju** unchanged and adds:
+
+- Optional visitor-name prompt with a Skip button
+- A separate browser visitor ID, even when the same invite link is forwarded
+- Device category, browser, screen size and timezone
+- Optional GPS sharing only after the visitor taps **Share location** and grants browser permission
+- Section reach/time, scroll milestones, cake, gifts, music, reply typing, voice recording and session activity
+- A journey checklist and event timeline inside `admin.html`
+
+No new Supabase table is required because the new information is saved inside the existing `birthday_events.metadata` JSON. The original `supabase-setup.sql` remains sufficient.
+
+Important: a typed name is self-reported, and a private link/device ID does not prove a person's identity. GPS is unavailable unless the visitor explicitly allows it.
+
+## V11 — Premium Entry Gate
+- The premium optional-name screen now appears before the birthday countdown or unlocked welcome screen.
+- There is no Skip button. Visitors may leave the field blank and press Continue.
+- Birthday content and all headings remain dedicated to Nijju.
+- A name-change event is stored when the same browser enters a different name later.

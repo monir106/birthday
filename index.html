@@ -212,6 +212,36 @@
     </footer>
   </main>
 
+
+  <div id="visitorModal" class="visitor-modal hidden" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
+    <div class="visitor-premium-bg" aria-hidden="true">
+      <span class="visitor-orb visitor-orb-one"></span>
+      <span class="visitor-orb visitor-orb-two"></span>
+      <span class="visitor-star visitor-star-one">✦</span>
+      <span class="visitor-star visitor-star-two">✧</span>
+      <span class="visitor-star visitor-star-three">✦</span>
+    </div>
+    <div class="glass visitor-box">
+      <div class="visitor-monogram"><span>✦</span></div>
+      <p class="eyebrow">A PRIVATE BIRTHDAY EXPERIENCE</p>
+      <h2 id="visitorTitle">Before we begin...</h2>
+      <p class="visitor-question">What should I call you?</p>
+      <p class="visitor-helper">Your name is optional and is used only for a personal welcome.</p>
+      <label for="visitorName">Your name <span>(optional)</span></label>
+      <div class="premium-input-wrap">
+        <span aria-hidden="true">♡</span>
+        <input id="visitorName" type="text" maxlength="40" autocomplete="name" placeholder="Enter your name" />
+      </div>
+      <button id="saveVisitorBtn" type="button" class="primary-btn visitor-continue">Continue to the Surprise <span>→</span></button>
+      <div class="location-choice">
+        <button id="shareLocationBtn" type="button" class="text-btn">📍 Share location (optional)</button>
+        <small id="locationStatus">Only after your permission.</small>
+      </div>
+      <div class="visitor-divider"><span></span><b>✦</b><span></span></div>
+      <p class="visitor-privacy">The birthday surprise will always remain dedicated to Nijju.</p>
+    </div>
+  </div>
+
   <div id="successModal" class="success-modal hidden" role="dialog" aria-modal="true" aria-labelledby="successTitle">
     <div class="glass success-popup">
       <div class="success-heart">💖</div>

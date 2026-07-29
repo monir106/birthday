@@ -30,6 +30,8 @@
   }
 
   const visitorId=getOrCreateId(localStorage,'nijjuVisitorId');
+  let visitorName='';
+  try{ visitorName=(localStorage.getItem('nijjuVisitorName')||'').trim(); }catch(e){}
   const sessionId=getOrCreateId(sessionStorage,'nijjuSessionId');
   const pageParams=new URLSearchParams(location.search);
   const suppliedInvite=pageParams.get('invite')||'';
@@ -48,7 +50,11 @@
       language:navigator.language||'',
       screen:`${screen.width}x${screen.height}`,
       referrer,
-      local_time:new Date().toISOString()
+      local_time:new Date().toISOString(),
+      visitor_name:visitorName||'',
+      timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'',
+      platform:navigator.userAgentData?.platform||navigator.platform||'',
+      touch_points:navigator.maxTouchPoints||0
     };
   }
 
@@ -95,6 +101,8 @@
       });
     }catch(e){ console.warn(e); }
   }
+
+  window.__birthdayLogEvent=logEvent;
 
   function createStars(){
     const box=$('#stars'); for(let i=0;i<48;i++){ const s=document.createElement('span'); s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%'; s.style.animationDelay=Math.random()*3+'s'; box.appendChild(s); }
@@ -152,6 +160,12 @@
     const target = new Date(cfg.unlockAt).getTime();
     isUnlocked = now().getTime() >= target;
 
+    if(!previewRequested){
+      showVisitorModal();
+      await logEvent('visitor_welcome_shown');
+      return;
+    }
+
     setTimeout(()=>{
       const surpriseAlreadyOpen = sessionStorage.getItem('nijjuSurpriseOpened') === '1';
       if(previewRequested && previewAlreadyOpen){
@@ -159,27 +173,85 @@
         if(surpriseAlreadyOpen) showScreen('#experience');
         return;
       }
-      if(previewRequested){
-        showScreen('#lockedScreen');
-        startCountdown();
-        $('#previewModal').classList.remove('hidden');
-        setTimeout(()=>$('#previewPassword').focus(),80);
-        return;
-      }
-      if(isUnlocked){
-        stopCountdown();
-        showScreen(sessionStorage.getItem('nijjuSurpriseOpened') === '1' ? '#experience' : '#welcomeScreen');
-      }
-      else { showScreen('#lockedScreen'); startCountdown(); }
+      showScreen('#lockedScreen');
+      startCountdown();
+      $('#previewModal').classList.remove('hidden');
+      setTimeout(()=>$('#previewPassword').focus(),80);
     },900);
-    await logEvent(isUnlocked?'birthday_page_opened':'countdown_page_opened',{preview_requested:previewRequested});
-    if(validInvite && !previewRequested){
+    await logEvent(isUnlocked?'birthday_page_opened':'countdown_page_opened',{preview_requested:true});
+  }
+
+  function continueBirthdayFlow(){
+    const surpriseAlreadyOpen = sessionStorage.getItem('nijjuSurpriseOpened') === '1';
+    if(isUnlocked){
+      stopCountdown();
+      showScreen(surpriseAlreadyOpen ? '#experience' : '#welcomeScreen');
+    }else{
+      showScreen('#lockedScreen');
+      startCountdown();
+    }
+    logEvent(isUnlocked?'birthday_page_opened':'countdown_page_opened',{preview_requested:false});
+    if(validInvite){
       const firstInviteKey=`inviteOpened:${cfg.inviteCode}`;
       const firstOnThisBrowser=localStorage.getItem(firstInviteKey)!=='1';
-      await logEvent('private_invite_opened',{first_on_browser:firstOnThisBrowser});
+      logEvent('private_invite_opened',{first_on_browser:firstOnThisBrowser});
       try{ localStorage.setItem(firstInviteKey,'1'); }catch(e){}
     }
   }
+
+  function showVisitorModal(){
+    const modal=$('#visitorModal');
+    if(!modal) return continueBirthdayFlow();
+    $('#visitorName').value='';
+    modal.classList.remove('hidden');
+    document.body.classList.add('visitor-gate-open');
+    setTimeout(()=>$('#visitorName').focus(),300);
+  }
+
+  async function saveVisitorName(){
+    const input=($('#visitorName')?.value||'').trim().slice(0,40);
+    let previousName='';
+    try{ previousName=(localStorage.getItem('nijjuVisitorName')||'').trim(); }catch(e){}
+    visitorName=input;
+    try{
+      if(input) localStorage.setItem('nijjuVisitorName',input);
+      else localStorage.removeItem('nijjuVisitorName');
+    }catch(e){}
+    $('#visitorModal')?.classList.add('leaving');
+    await logEvent(input?'visitor_name_entered':'visitor_name_left_blank',{
+      name:input,
+      previous_name:previousName,
+      name_changed:Boolean(previousName && input && previousName!==input)
+    });
+    if(previousName && input && previousName!==input){
+      await logEvent('visitor_name_changed',{previous_name:previousName,current_name:input});
+    }
+    setTimeout(()=>{
+      $('#visitorModal')?.classList.add('hidden');
+      $('#visitorModal')?.classList.remove('leaving');
+      document.body.classList.remove('visitor-gate-open');
+      continueBirthdayFlow();
+      if(input) setTimeout(()=>toast(`Welcome, ${input} ✨`),500);
+    },520);
+  }
+
+  $('#saveVisitorBtn')?.addEventListener('click',saveVisitorName);
+  $('#visitorName')?.addEventListener('keydown',e=>{ if(e.key==='Enter') saveVisitorName(); });
+
+  $('#shareLocationBtn')?.addEventListener('click',async()=>{
+    const status=$('#locationStatus');
+    if(!navigator.geolocation){ status.textContent='Location is not supported on this browser.'; return; }
+    status.textContent='Requesting permission…';
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      const latitude=Number(pos.coords.latitude.toFixed(4));
+      const longitude=Number(pos.coords.longitude.toFixed(4));
+      status.textContent='Location shared ✓';
+      await logEvent('location_shared',{latitude,longitude,accuracy_m:Math.round(pos.coords.accuracy)});
+    },async err=>{
+      status.textContent=err.code===1?'Location permission not allowed.':'Location could not be detected.';
+      await logEvent('location_not_shared',{reason:err.code===1?'permission_denied':'unavailable'});
+    },{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+  });
 
   $('#previewUnlockBtn').addEventListener('click',async()=>{
     const value=$('#previewPassword').value;
@@ -251,7 +323,11 @@
     g.classList.add('opened'); $('#giftMessage').textContent=g.dataset.message; await logEvent('gift_opened',{gift:g.querySelector('b').textContent});
   }));
 
-  $('#replyText').addEventListener('input',e=>$('#charCount').textContent=e.target.value.length);
+  let replyTypingLogged=false;
+  $('#replyText').addEventListener('input',e=>{
+    $('#charCount').textContent=e.target.value.length;
+    if(!replyTypingLogged && e.target.value.length>0){ replyTypingLogged=true; logEvent('reply_typing_started'); }
+  });
 
   function resetRecording(){
     audioBlob=null; chunks=[]; recordSeconds=0; $('#recordTimer').textContent='00:00'; $('#audioPreviewWrap').classList.add('hidden'); $('#audioPreview').removeAttribute('src'); $('#recordBtn').textContent='🎙️ Start Recording'; $('#recordBtn').classList.remove('recording');
@@ -265,8 +341,8 @@
       const mimeType=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
       recorder=new MediaRecorder(stream,{mimeType}); chunks=[]; recordSeconds=0;
       recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
-      recorder.onstop=()=>{ clearInterval(recordInterval); stream.getTracks().forEach(t=>t.stop()); audioBlob=new Blob(chunks,{type:mimeType}); $('#audioPreview').src=URL.createObjectURL(audioBlob); $('#audioPreviewWrap').classList.remove('hidden'); $('#recordBtn').textContent='🎙️ Re-record'; $('#recordBtn').classList.remove('recording'); };
-      recorder.start(); $('#recordBtn').textContent='⏹ Stop Recording'; $('#recordBtn').classList.add('recording');
+      recorder.onstop=()=>{ logEvent('voice_recording_stopped',{seconds:recordSeconds}); clearInterval(recordInterval); stream.getTracks().forEach(t=>t.stop()); audioBlob=new Blob(chunks,{type:mimeType}); $('#audioPreview').src=URL.createObjectURL(audioBlob); $('#audioPreviewWrap').classList.remove('hidden'); $('#recordBtn').textContent='🎙️ Re-record'; $('#recordBtn').classList.remove('recording'); };
+      recorder.start(); logEvent('voice_recording_started'); $('#recordBtn').textContent='⏹ Stop Recording'; $('#recordBtn').classList.add('recording');
       recordInterval=setInterval(()=>{ recordSeconds++; $('#recordTimer').textContent=`${pad(Math.floor(recordSeconds/60))}:${pad(recordSeconds%60)}`; if(recordSeconds>=60 && recorder.state==='recording') recorder.stop(); },1000);
     }catch(e){ toast('Microphone permission was not granted.'); }
   });
@@ -301,16 +377,70 @@
     const music=$('#bgMusic');
     music.volume=0.38;
     if(music.paused){
-      try{await music.play(); setMusicState(true); toast('Birthday music on 🎵');}
+      try{await music.play(); setMusicState(true); logEvent('music_played',{position_seconds:Math.round(music.currentTime)}); toast('Birthday music on 🎵');}
       catch(e){toast('Tap again to start the music.');}
     }
-    else{music.pause(); setMusicState(false); toast('Music paused');}
+    else{music.pause(); setMusicState(false); logEvent('music_paused',{position_seconds:Math.round(music.currentTime)}); toast('Music paused');}
   });
 
   $('#closeSuccessBtn').addEventListener('click',()=>$('#successModal').classList.add('hidden'));
   $('#successModal').addEventListener('click',e=>{ if(e.target.id==='successModal') $('#successModal').classList.add('hidden'); });
   $('#bgMusic').addEventListener('pause',()=>setMusicState(false));
   $('#bgMusic').addEventListener('play',()=>setMusicState(true));
+
+
+  // V10 visitor journey tracking
+  const sectionStartTimes=new Map();
+  const sectionLogged=new Set();
+  const sectionObserver=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      const id=entry.target.id;
+      if(entry.isIntersecting){
+        sectionStartTimes.set(id,Date.now());
+        if(!sectionLogged.has(id)){
+          sectionLogged.add(id);
+          logEvent('section_reached',{section:id});
+        }
+      }else if(sectionStartTimes.has(id)){
+        const seconds=Math.max(1,Math.round((Date.now()-sectionStartTimes.get(id))/1000));
+        sectionStartTimes.delete(id);
+        logEvent('section_time',{section:id,seconds});
+      }
+    });
+  },{threshold:.45});
+  $$('.story-section').forEach(section=>sectionObserver.observe(section));
+
+  let maxScroll=0;
+  const scrollMilestones=new Set();
+  window.addEventListener('scroll',()=>{
+    const max=document.documentElement.scrollHeight-window.innerHeight;
+    const pct=max>0?Math.round((window.scrollY/max)*100):0;
+    maxScroll=Math.max(maxScroll,Math.min(100,pct));
+    [25,50,75,100].forEach(level=>{
+      if(maxScroll>=level && !scrollMilestones.has(level)){
+        scrollMilestones.add(level); logEvent('scroll_milestone',{percent:level});
+      }
+    });
+  },{passive:true});
+
+  const sessionStartedAt=Date.now();
+  let lastHeartbeat=0;
+  const heartbeat=()=>{
+    if(document.hidden) return;
+    const nowMs=Date.now();
+    if(nowMs-lastHeartbeat<25000) return;
+    lastHeartbeat=nowMs;
+    logEvent('session_heartbeat',{seconds:Math.round((nowMs-sessionStartedAt)/1000),max_scroll:maxScroll});
+  };
+  setInterval(heartbeat,30000);
+  document.addEventListener('visibilitychange',()=>{
+    logEvent(document.hidden?'page_hidden':'page_visible',{seconds:Math.round((Date.now()-sessionStartedAt)/1000),max_scroll:maxScroll});
+  });
+  window.addEventListener('pagehide',()=>{
+    const payload={event_name:'session_ended',metadata:{...eventContext(),seconds:Math.round((Date.now()-sessionStartedAt)/1000),max_scroll:maxScroll},user_agent:navigator.userAgent};
+    if(supabaseClient) supabaseClient.from('birthday_events').insert(payload);
+  });
+
 
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
 
