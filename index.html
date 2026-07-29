@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#110b26" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="description" content="A private birthday surprise for Nijju." />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <title>A Birthday Surprise for Nijju</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div id="cinematicIntro" class="cinematic-intro" aria-hidden="true">
+    <div class="cinematic-noise"></div>
+    <div class="cinematic-content">
+      <div class="cinematic-mark">✦</div>
+      <p>AN ELEGANT BIRTHDAY EXPERIENCE</p>
+      <h1>For Nijju</h1>
+      <div class="cinematic-line"><span></span></div>
+    </div>
+  </div>
+  <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span>
+    <div id="stars"></div>
+    <div id="floatingHearts" class="floating-hearts"></div>
+  </div>
+
+  <button id="soundToggle" class="icon-btn sound-toggle" aria-label="Toggle music" title="Music">
+    <span id="soundIcon">♫</span>
+  </button>
+  <div id="musicVisualizer" class="music-visualizer" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <audio id="bgMusic" loop preload="auto">
+    <source src="assets/happy-birthday.mp3" type="audio/mpeg" />
+  </audio>
+
+  <main id="app">
+    <section id="loadingScreen" class="screen active center-screen">
+      <div class="loader-ring"></div>
+      <p>Preparing something beautiful...</p>
+    </section>
+
+    <section id="lockedScreen" class="screen center-screen hidden">
+      <div class="glass hero-card locked-card">
+        <div class="lock-gift" aria-hidden="true">
+          <div class="gift-lid"></div><div class="gift-box"></div><div class="gift-ribbon"></div><div class="lock-badge">🔒</div>
+        </div>
+        <p class="eyebrow">A LITTLE SURPRISE IS WAITING</p>
+        <h1>For Nijju <span>✨</span></h1>
+        <p class="lead">Something special will unlock on <strong>6 August 2026</strong>.</p>
+        <div class="countdown" aria-label="Countdown to birthday">
+          <div><strong id="days">00</strong><span>Days</span></div>
+          <div><strong id="hours">00</strong><span>Hours</span></div>
+          <div><strong id="minutes">00</strong><span>Minutes</span></div>
+          <div><strong id="seconds">00</strong><span>Seconds</span></div>
+        </div>
+        <p class="small-note">Come back when the clock reaches zero 🌙</p>
+        <div class="secure-time-chip">IST • Automatic unlock</div>
+      </div>
+    </section>
+
+    <section id="welcomeScreen" class="screen center-screen hidden">
+      <div class="glass hero-card reveal-card premium-hero">
+        <div class="luxury-ribbon"><span>✦</span> Birthday Edition <span>✦</span></div>
+        <p class="eyebrow">THE WAIT IS OVER</p>
+        <h1>Today is your day, Nijju 🎉</h1>
+        <p class="lead">A small birthday surprise, made with good wishes and a lot of care.</p>
+        <div class="hero-highlights" aria-label="Experience highlights"><span>✨ Personal Wish</span><span>🎂 Interactive Cake</span><span>🎁 Little Surprises</span></div>
+        <button id="openSurpriseBtn" class="primary-btn">Open Your Surprise <span>🎁</span></button>
+      </div>
+    </section>
+
+    <section id="experience" class="screen hidden experience">
+      <nav class="progress-nav" aria-label="Birthday surprise progress">
+        <button data-target="wishSection" class="progress-dot active" aria-label="Wish"></button>
+        <button data-target="cakeSection" class="progress-dot" aria-label="Cake"></button>
+        <button data-target="giftsSection" class="progress-dot" aria-label="Gifts"></button>
+        <button data-target="replySection" class="progress-dot" aria-label="Reply"></button>
+      </nav>
+      <div class="mobile-progress" aria-label="Birthday surprise navigation">
+        <button data-target="wishSection" class="mobile-nav-btn active"><span>✨</span><b>Wish</b></button>
+        <button data-target="cakeSection" class="mobile-nav-btn"><span>🎂</span><b>Cake</b></button>
+        <button data-target="giftsSection" class="mobile-nav-btn"><span>🎁</span><b>Gifts</b></button>
+        <button data-target="replySection" class="mobile-nav-btn"><span>💌</span><b>Reply</b></button>
+      </div>
+
+      <section id="wishSection" class="story-section center-screen">
+        <div class="section-glow section-glow-one" aria-hidden="true"></div>
+        <div class="glass birthday-card">
+          <div class="mini-confetti">✦ ✧ ✦</div>
+          <p class="eyebrow">6 AUGUST • A SPECIAL DAY</p>
+          <h2>Happy Birthday, Nijju! 🎂</h2>
+          <div class="wish-copy">
+            <p>Aaj ka din tumhare liye lots of happiness, peaceful moments aur beautiful memories lekar aaye.</p>
+            <p>May this new year of your life bring you success, positivity and everything that makes you genuinely happy.</p>
+            <p>Hamesha khush rehna, apna khayal rakhna, and keep moving forward with that lovely smile.</p>
+            <p>May all your dreams come true, and may every new day give you a reason to smile. ✨</p>
+          </div>
+          <div class="signature">Wishing you a wonderful year ahead.</div>
+          <div class="premium-divider" aria-hidden="true"><span></span><b>✦</b><span></span></div>
+          <div class="wish-capsule" id="wishCapsule">
+            <div class="wish-capsule-icon">✨</div>
+            <div>
+              <strong>A little wish capsule</strong>
+              <p id="capsuleText">Tap to reveal one more birthday wish.</p>
+            </div>
+            <button id="revealWishBtn" type="button" class="capsule-btn">Reveal</button>
+          </div>
+          <button class="secondary-btn next-btn" data-next="cakeSection">Continue to the Cake →</button>
+        </div>
+      </section>
+
+      <section id="cakeSection" class="story-section center-screen">
+        <div class="section-glow section-glow-two" aria-hidden="true"></div>
+        <div class="glass feature-card">
+          <p class="eyebrow">MAKE A WISH</p>
+          <h2>Your Birthday Cake</h2>
+          <p>Close your eyes, think of one beautiful wish, then light and blow the candles.</p>
+          <div class="cake-wrap" aria-label="Birthday cake">
+            <div class="candles" id="candles">
+              <span class="candle"><i></i></span><span class="candle"><i></i></span><span class="candle"><i></i></span>
+            </div>
+            <div class="cake-top"></div><div class="cake-middle"></div><div class="cake-bottom"></div><div class="plate"></div>
+          </div>
+          <div class="button-row">
+            <button id="lightCandlesBtn" class="secondary-btn">Light Candles 🕯️</button>
+            <button id="blowCandlesBtn" class="primary-btn" disabled>Blow Candles ✨</button>
+          </div>
+          <p id="cakeMessage" class="status-text"></p>
+          <button class="text-btn next-btn" data-next="giftsSection">Open the gifts ↓</button>
+        </div>
+      </section>
+
+      <section id="giftsSection" class="story-section center-screen">
+        <div class="section-glow section-glow-three" aria-hidden="true"></div>
+        <div class="glass feature-card wide-card">
+          <p class="eyebrow">A FEW GOOD WISHES</p>
+          <h2>Tap Every Gift 🎁</h2>
+          <p>Each box carries one simple wish for the year ahead.</p>
+          <div class="gift-grid">
+            <button class="gift-item" data-message="May your days stay peaceful and your heart stay light."><span>🎁</span><b>Peace</b></button>
+            <button class="gift-item" data-message="May your hard work turn into the success you deserve."><span>🎀</span><b>Success</b></button>
+            <button class="gift-item" data-message="May you always find genuine reasons to smile."><span>💝</span><b>Happiness</b></button>
+            <button class="gift-item" data-message="May this year bring new opportunities and beautiful beginnings."><span>✨</span><b>New Beginnings</b></button>
+          </div>
+          <div id="giftMessage" class="gift-message">Choose a gift to open it.</div>
+          <button class="secondary-btn next-btn" data-next="replySection">One Last Thing →</button>
+        </div>
+      </section>
+
+      <section id="replySection" class="story-section center-screen">
+        <div class="section-glow section-glow-four" aria-hidden="true"></div>
+        <div class="glass reply-card">
+          <p class="eyebrow">BEFORE YOU LEAVE</p>
+          <h2>Leave a Message 💌</h2>
+          <p class="reply-intro">Agar aap ka mann ho, to yahan ek chhota sa message chhod sakti ho.<br><span>You can leave a little message here, only if you feel like it. ✨</span></p>
+
+          <form id="replyForm">
+            <label for="replyText">Your message</label>
+            <textarea id="replyText" maxlength="700" rows="6" placeholder="Write your message here..."></textarea>
+            <div class="textarea-meta"><span id="charCount">0</span>/700</div>
+
+            <div class="voice-panel">
+              <div>
+                <strong>Voice message</strong>
+                <p>Or, if you’d like, record a short voice message too.</p>
+              </div>
+              <div class="voice-actions">
+                <button id="recordBtn" type="button" class="record-btn">🎙️ Start Recording</button>
+                <span id="recordTimer">00:00</span>
+              </div>
+              <div id="audioPreviewWrap" class="audio-preview hidden">
+                <audio id="audioPreview" controls></audio>
+                <button id="deleteRecordingBtn" type="button" class="text-btn danger">Delete recording</button>
+              </div>
+            </div>
+
+            <label class="consent-row">
+              <input id="consentCheck" type="checkbox" required />
+              <span>I’m happy to send this reply.</span>
+            </label>
+
+            <button id="sendReplyBtn" type="submit" class="primary-btn full-btn">Send Reply ✨</button>
+            <p id="replyStatus" class="status-text" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="premium-finale" aria-label="Birthday finale">
+        <div class="finale-inner">
+          <span class="finale-kicker">ONE BEAUTIFUL DAY • ONE NEW BEGINNING</span>
+          <h2>May this year feel lighter, brighter and truly yours.</h2>
+          <div class="finale-stars" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="site-footer">
+      <div class="glass footer-card">
+        <p class="footer-made">Made with <span>❤️</span> by</p>
+        <h3>Mohit Kumar</h3>
+        <p>This little birthday surprise was thoughtfully created to make the day feel a little more special. Wishing you happiness, beautiful memories and a wonderful year ahead. ✨</p>
+      </div>
+    </footer>
+  </main>
+
+  <div id="successModal" class="success-modal hidden" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+    <div class="glass success-popup">
+      <div class="success-heart">💖</div>
+      <h2 id="successTitle">Thank You ✨</h2>
+      <p>Your message has been sent successfully.</p>
+      <button id="closeSuccessBtn" type="button" class="primary-btn">Close</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="previewModal" class="preview-modal hidden" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="glass preview-box">
+      <div class="preview-icon">🔐</div>
+      <p class="eyebrow">OWNER PREVIEW</p>
+      <h2 id="previewTitle">Open Preview Mode</h2>
+      <p>Enter the owner password to open the complete birthday surprise before the timer ends.</p>
+      <label for="previewPassword">Preview password</label>
+      <input id="previewPassword" type="password" autocomplete="current-password" placeholder="Enter password" />
+      <p id="previewError" class="preview-error" role="alert"></p>
+      <div class="button-row">
+        <button id="previewUnlockBtn" type="button" class="primary-btn">Unlock Preview</button>
+        <button id="previewCancelBtn" type="button" class="secondary-btn">Return to Timer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
